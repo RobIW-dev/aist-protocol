@@ -1,0 +1,62 @@
+name: Proof Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "spec/**"
+      - "templates/**"
+      - "examples/**"
+      - "tools/**"
+      - "docs/**"
+      - "visual/**"
+      - "scripts/**"
+      - "*.md"
+      - ".github/workflows/proof-gate.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "spec/**"
+      - "templates/**"
+      - "examples/**"
+      - "tools/**"
+      - "docs/**"
+      - "visual/**"
+      - "scripts/**"
+      - "*.md"
+      - ".github/workflows/proof-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof-gate:
+    name: Protocol Integrity & HTML/JS Looseness Ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Monotonic protocol & looseness ratchet
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            python scripts/check-protocol-ratchet.py --base "origin/$BASE_REF"
+          else
+            python scripts/check-protocol-ratchet.py
+          fi
