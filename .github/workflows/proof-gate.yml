@@ -54,9 +54,15 @@ jobs:
       - name: Monotonic protocol & looseness ratchet
         env:
           BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           if [ -n "$BASE_REF" ]; then
             python scripts/check-protocol-ratchet.py --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            python scripts/check-protocol-ratchet.py --base "$BEFORE_SHA"
           else
             python scripts/check-protocol-ratchet.py
           fi
+
+      - name: Ratchet unit tests
+        run: python -m unittest scripts/test_protocol_ratchet.py -v

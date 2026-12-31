@@ -22,7 +22,7 @@ HTML_DIRS = ("tools", "docs", "visual")
 MD_DIRS = ("spec", "visual")
 
 HTML_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("dynamicEval", re.compile(r"\beval\s*\(|new\s+Function\s*\(")),
+    ("dynamicEval", re.compile(r"\b(?:eval|Function)\s*\(")),
     ("documentWrite", re.compile(r"\bdocument\.write\s*\(")),
     ("javascriptUrl", re.compile(r"""(?:href|src)\s*=\s*["']javascript:""", re.IGNORECASE)),
     ("todoMarkers", re.compile(r"\b(?:TODO|FIXME|XXX)\b")),
@@ -108,6 +108,8 @@ def scan_working_tree() -> tuple[dict[str, int], int]:
 
 
 def scan_git_ref(base_ref: str) -> tuple[dict[str, int], int, str] | None:
+    if not base_ref or set(base_ref) == {"0"}:
+        return None
     try:
         merge_base = subprocess.check_output(
             ["git", "merge-base", base_ref, "HEAD"],
