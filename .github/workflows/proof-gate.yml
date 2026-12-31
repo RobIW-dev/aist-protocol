@@ -1,0 +1,68 @@
+name: Proof Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "spec/**"
+      - "templates/**"
+      - "examples/**"
+      - "tools/**"
+      - "docs/**"
+      - "visual/**"
+      - "scripts/**"
+      - "*.md"
+      - ".github/workflows/proof-gate.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "spec/**"
+      - "templates/**"
+      - "examples/**"
+      - "tools/**"
+      - "docs/**"
+      - "visual/**"
+      - "scripts/**"
+      - "*.md"
+      - ".github/workflows/proof-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof-gate:
+    name: Protocol Integrity & HTML/JS Looseness Ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Monotonic protocol & looseness ratchet
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            python scripts/check-protocol-ratchet.py --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            python scripts/check-protocol-ratchet.py --base "$BEFORE_SHA"
+          else
+            python scripts/check-protocol-ratchet.py
+          fi
+
+      - name: Ratchet unit tests
+        run: python -m unittest scripts/test_protocol_ratchet.py -v
